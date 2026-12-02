@@ -10,9 +10,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -41,11 +41,7 @@ public class Autoclick implements ModInitializer {
                                     player.setItemInHand(InteractionHand.MAIN_HAND, input.createItemStack(1, false));
                                     for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
                                         if (!level.hasChunkAt(pos) || level.getBlockState(pos).isAir()) continue;
-                                        BlockPos target = pos.immutable();
-                                        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(target), Direction.UP, target, false);
-                                        InteractionResult result = player.gameMode.useItemOn(
-                                            player, level, player.getItemInHand(InteractionHand.MAIN_HAND), InteractionHand.MAIN_HAND, hit);
-                                        if (result.consumesAction()) clicked++;
+                                        clicked += clickBlock(player, level, pos.immutable());
                                     }
                                 } finally {
                                     player.setItemInHand(InteractionHand.MAIN_HAND, previous);
@@ -55,5 +51,41 @@ public class Autoclick implements ModInitializer {
                                 ctx.getSource().sendSuccess(() -> Component.literal("Clicked: " + total), false);
                                 return total;
                             }))))));
+    }
+
+    private static int clickBlock(ServerPlayer player, Level level, BlockPos pos) {
+        int clicks = 0;
+        BlockEntity entity = level.getBlockEntity(pos);
+
+        if (Copycats.isMulti(entity)) {
+            for (String part : Copycats.customParts(entity)) {
+                Vec3 offset = Copycats.partCenter(level.getBlockState(pos), part);
+                if (offset == null) continue;
+                for (Direction face : Direction.values()) {
+                    clicks += click(player, level, pos, offset, face);
+                    if (!Copycats.customParts(level.getBlockEntity(pos)).contains(part)) break;
+                }
+            }
+            return clicks;
+        }
+
+        if (Copycats.isSingle(entity)) {
+            if (!Copycats.hasCustom(entity)) return 0;
+            Vec3 center = new Vec3(0.5, 0.5, 0.5);
+            for (Direction face : Direction.values()) {
+                clicks += click(player, level, pos, center, face);
+                if (!Copycats.hasCustom(level.getBlockEntity(pos))) break;
+            }
+            return clicks;
+        }
+
+        return click(player, level, pos, new Vec3(0.5, 0.5, 0.5), Direction.UP);
+    }
+
+    private static int click(ServerPlayer player, Level level, BlockPos pos, Vec3 offset, Direction face) {
+        BlockHitResult hit = new BlockHitResult(Vec3.atLowerCornerOf(pos).add(offset), face, pos, false);
+        return player.gameMode.useItemOn(
+            player, level, player.getItemInHand(InteractionHand.MAIN_HAND), InteractionHand.MAIN_HAND, hit)
+            .consumesAction() ? 1 : 0;
     }
 }
