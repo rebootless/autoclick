@@ -1,0 +1,9 @@
+build/
+.gradle/
+.tools/
+run/
+*.class
+*.jar
+
+.idea/
+.vscode/

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "autoclick",
+  "version": "${version}",
+  "name": "Autoclick",
+  "description": "/autoclick <item> <from> <to> - right-click every block in an area with the given item",
+  "authors": ["rebootless"],
+  "license": "All rights reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["autoclick.Autoclick"]
+  },
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "fabric-api": "*",
+    "minecraft": "1.20.1",
+    "java": ">=17"
+  }
+}
